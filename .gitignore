@@ -1,0 +1,14 @@
+# Rahasia
+.env
+.env.*
+!.env.example
+
+# Hasil install, build, dan uji
+node_modules/
+dist/
+artifacts/
+playwright-report/
+test-results/
+
+# Data usaha
+*.xlsx

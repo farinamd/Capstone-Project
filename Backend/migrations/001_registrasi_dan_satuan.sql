@@ -1,0 +1,22 @@
+-- Hanya menambah kolom. Tidak ada tabel, kolom, atau data lama yang dihapus.
+ALTER TABLE users ADD COLUMN registration_status ENUM('pending', 'approved', 'rejected') NULL;
+ALTER TABLE users ADD COLUMN submitted_at VARCHAR(30) NULL;
+ALTER TABLE users ADD COLUMN reviewed_at VARCHAR(30) NULL;
+ALTER TABLE users ADD COLUMN reviewed_by VARCHAR(64) NULL;
+ALTER TABLE users ADD COLUMN review_reason VARCHAR(500) NULL;
+ALTER TABLE materials ADD COLUMN units TEXT NULL;
+ALTER TABLE request_items ADD COLUMN input_unit VARCHAR(40) NULL;
+ALTER TABLE request_items ADD COLUMN input_qty DECIMAL(14,3) NULL;
+ALTER TABLE request_items ADD COLUMN input_factor DECIMAL(14,3) NULL;
+ALTER TABLE receipt_items ADD COLUMN input_unit VARCHAR(40) NULL;
+ALTER TABLE receipt_items ADD COLUMN input_qty DECIMAL(14,3) NULL;
+ALTER TABLE receipt_items ADD COLUMN input_factor DECIMAL(14,3) NULL;
+ALTER TABLE usages ADD COLUMN input_unit VARCHAR(40) NULL;
+ALTER TABLE usages ADD COLUMN input_qty DECIMAL(14,3) NULL;
+ALTER TABLE usages ADD COLUMN input_factor DECIMAL(14,3) NULL;
+ALTER TABLE adjustments ADD COLUMN input_unit VARCHAR(40) NULL;
+ALTER TABLE adjustments ADD COLUMN input_qty DECIMAL(14,3) NULL;
+ALTER TABLE adjustments ADD COLUMN input_factor DECIMAL(14,3) NULL;
+ALTER TABLE ledger ADD COLUMN input_unit VARCHAR(40) NULL;
+ALTER TABLE ledger ADD COLUMN input_qty DECIMAL(14,3) NULL;
+ALTER TABLE ledger ADD COLUMN input_factor DECIMAL(14,3) NULL;

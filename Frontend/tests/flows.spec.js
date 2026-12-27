@@ -1,0 +1,136 @@
+import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import ExcelJS from 'exceljs';
+const key='patawi2.demo.business.v3';
+const screenshotDir='artifacts/screenshots';
+fs.mkdirSync(screenshotDir,{recursive:true});
+test.beforeEach(async({page})=>{
+  await page.addInitScript(()=>sessionStorage.setItem('patawi2.splash.seen','1'));
+});
+const state=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+const login=async(page,username)=>{
+  await page.goto('/#/login');
+  await page.getByLabel('Nama pengguna',{exact:true}).fill(username);
+  await page.getByLabel('Kata sandi',{exact:true}).fill('patawi123');
+  await page.getByRole('button',{name:'Masuk',exact:true}).click();
+  await expect(page.getByRole('heading',{level:1,name:'Dashboard',exact:true})).toBeVisible();
+};
+const logout=async page=>{
+  await page.locator('#logout').click();
+  await page.getByRole('button',{name:'Ya, keluar',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Masuk',exact:true})).toBeVisible();
+};
+const confirm=async(page,label='Ya, simpan')=>{await page.getByRole('button',{name:label,exact:true}).click();};
+const stock=(data,id)=>Math.round(data.ledger.filter(l=>l.materialId===id).reduce((s,l)=>s+l.change,0)*1000)/1000;
+function collectErrors(page){const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});return errors;}
+test('alur demo lengkap lintas akun dan transaksi',async({page})=>{
+  const errors=collectErrors(page);
+  await login(page,'produksi');
+  const initial=stock(await state(page),'m1');
+  await page.goto('/#/requests');
+  await page.locator('#materialId').selectOption('m1');await page.locator('#qty').fill('10');await page.locator('#itemNote').fill('Kebutuhan kopi akhir pekan');
+  await page.getByRole('button',{name:'Tambah ke daftar',exact:true}).click();
+  await expect(page.locator('#draft-items')).toContainText('10 kg');
+  await page.locator('#materialId').selectOption('m9');await page.locator('#qty').fill('2');await page.getByRole('button',{name:'Tambah ke daftar',exact:true}).click();
+  await expect(page.locator('#draft-items tbody tr')).toHaveCount(2);
+  await page.locator('#request-send-form #note').fill('Uji alur lengkap');
+  await page.getByRole('button',{name:'Kirim permintaan',exact:true}).dblclick();
+  await expect(page.locator('#toasts')).toContainText('Permintaan terkirim');
+  let data=await state(page);const r=data.requests.at(-1);expect(r.items).toHaveLength(2);expect(data.requests.filter(x=>x.note==='Uji alur lengkap')).toHaveLength(1);
+  await logout(page);await login(page,'owner');await page.goto(`/#/approvals?request=${r.id}`);
+  await page.getByRole('button',{name:'Setujui permintaan',exact:true}).click();await confirm(page,'Ya, setujui');
+  await expect(page.locator('#toasts')).toContainText('berhasil disetujui');expect(stock(await state(page),'m1')).toBe(initial);
+  await logout(page);await login(page,'gudang');await page.goto('/#/receipts');await page.locator('#requestId').selectOption(r.id);
+  await page.locator('#qty-m1').fill('6');await page.locator('#qty-m9').fill('1');
+  await page.getByRole('button',{name:'Simpan penerimaan',exact:true}).dblclick();await expect(page.locator('#toasts')).toContainText('Penerimaan');
+  data=await state(page);expect(data.requests.find(x=>x.id===r.id).status).toBe('Diterima Sebagian');expect(stock(data,'m1')).toBe(initial+6);
+  await page.locator('#requestId').selectOption(r.id);await page.locator('#qty-m1').fill('5');await page.getByRole('button',{name:'Simpan penerimaan',exact:true}).click();
+  await expect(page.locator('[data-error="qty-m1"]')).not.toBeEmpty();expect(stock(await state(page),'m1')).toBe(initial+6);
+  await page.locator('#qty-m1').fill('4');await page.locator('#qty-m9').fill('1');await page.getByRole('button',{name:'Simpan penerimaan',exact:true}).click();
+  await expect.poll(async()=> (await state(page)).requests.find(x=>x.id===r.id).status).toBe('Diterima Lengkap');expect(stock(await state(page),'m1')).toBe(initial+10);
+  await logout(page);await login(page,'produksi');await page.goto('/#/usages');await page.locator('#materialId').selectOption('m1');await page.locator('#qty').fill('9999');await page.getByRole('button',{name:'Simpan pemakaian',exact:true}).click();
+  await expect(page.locator('[data-error="qty"]')).not.toBeEmpty();expect(stock(await state(page),'m1')).toBe(initial+10);
+  await page.locator('#qty').fill('1.25');await page.getByRole('button',{name:'Simpan pemakaian',exact:true}).click();await expect.poll(async()=>stock(await state(page),'m1')).toBe(initial+8.75);
+  await logout(page);await login(page,'gudang');await page.goto('/#/adjustments');await page.locator('#materialId').selectOption('m1');await page.locator('#physical').fill('20');await page.locator('#note').fill('Hitung fisik akhir hari');await page.getByRole('button',{name:'Simpan penyesuaian',exact:true}).click();await confirm(page);
+  await expect.poll(async()=>stock(await state(page),'m1')).toBe(20);
+  await page.evaluate(k=>{const data=JSON.parse(localStorage.getItem(k));data.materials.find(m=>m.id==='m1').name='=1+1';localStorage.setItem(k,JSON.stringify(data));},key);await page.reload();
+  await page.goto('/#/history');await page.locator('#materialId').selectOption('m1');await expect(page.locator('#history-results')).toContainText('Penyesuaian');
+  await expect(page.locator('#history-results thead')).toContainText('Stok sebelum');await expect(page.locator('#history-recap')).toContainText('Pemakaian');
+  await page.locator('#history-results tbody tr').first().getByRole('button').click();await expect(page.getByRole('dialog')).toContainText('Hitung fisik akhir hari');await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).toHaveCount(0);
+  const transactionDownloadPromise=page.waitForEvent('download');await page.getByRole('button',{name:'Export transaksi Excel',exact:true}).click();
+  const transactionDownload=await transactionDownloadPromise;expect(transactionDownload.suggestedFilename()).toMatch(/patawi2-transaksi-.*\.xlsx$/);
+  const transactionBook=new ExcelJS.Workbook();await transactionBook.xlsx.readFile(await transactionDownload.path());
+  const transactionSheet=transactionBook.getWorksheet('Transaksi');expect(transactionSheet.getRow(1).values.slice(1)).toEqual(['Tanggal','Waktu','Bahan','Gudang','Jenis','Perubahan','Satuan','Stok sebelum','Stok sesudah','Petugas','Referensi']);
+  expect(transactionSheet.getCell('C2').value).toBe("'=1+1");expect(transactionSheet.getCell('F2').type).toBe(ExcelJS.ValueType.Number);expect(transactionSheet.getCell('H2').type).toBe(ExcelJS.ValueType.Number);
+  const recapDownloadPromise=page.waitForEvent('download');await page.getByRole('button',{name:'Export rekap Excel',exact:true}).click();
+  const recapDownload=await recapDownloadPromise;expect(recapDownload.suggestedFilename()).toMatch(/patawi2-rekap-bahan-.*\.xlsx$/);
+  const recapBook=new ExcelJS.Workbook();await recapBook.xlsx.readFile(await recapDownload.path());
+  const recapSheet=recapBook.getWorksheet('Rekap per bahan');expect(recapSheet.getCell('D2').type).toBe(ExcelJS.ValueType.Number);
+  await page.evaluate(k=>{const data=JSON.parse(localStorage.getItem(k));data.materials.find(m=>m.id==='m1').name='Biji kopi arabika';localStorage.setItem(k,JSON.stringify(data));},key);await page.reload();
+  await logout(page);await login(page,'owner');await page.goto('/#/reports');await expect(page.locator('#report-preview tbody tr').filter({hasText:'Biji kopi arabika'})).toContainText('20');
+  const dl=page.waitForEvent('download');await page.getByRole('button',{name:'Ekspor CSV',exact:true}).click();expect((await dl).suggestedFilename()).toContain('patawi2-stock');
+  const xlsxDl=page.waitForEvent('download');await page.getByRole('button',{name:'Export Excel',exact:true}).click();const reportDownload=await xlsxDl;expect(reportDownload.suggestedFilename()).toMatch(/patawi2-stock-.*\.xlsx$/);
+  const reportBook=new ExcelJS.Workbook();await reportBook.xlsx.readFile(await reportDownload.path());expect(reportBook.getWorksheet('Laporan stok').getCell('C2').type).toBe(ExcelJS.ValueType.Number);
+  await page.getByRole('tab',{name:'Permintaan dan penerimaan',exact:true}).click();await expect(page.locator('#report-preview')).toContainText(r.id);
+  expect(errors).toEqual([]);
+});
+test('penolakan, akun, akses role, persistensi, form bahan dan modal keyboard',async({page})=>{
+  const errors=collectErrors(page);await login(page,'owner');await page.goto('/#/approvals?request=PB-012');
+  await page.getByRole('button',{name:'Tolak permintaan',exact:true}).click();await expect(page.locator('[data-error="reason"]')).toContainText('wajib');
+  await page.locator('#reason').fill('Stok masih cukup');await page.getByRole('button',{name:'Tolak permintaan',exact:true}).click();await confirm(page,'Ya, tolak');
+  await expect.poll(async()=> (await state(page)).requests.find(r=>r.id==='PB-012').status).toBe('Ditolak');
+  await page.goto('/#/requests');await page.getByRole('button',{name:'PB-012',exact:true}).click();await expect(page.getByRole('dialog')).toContainText('Stok masih cukup');await page.keyboard.press('Escape');
+  await page.goto('/#/accounts');await page.getByRole('button',{name:'Tambah akun',exact:true}).click();
+  const dialog=page.getByRole('dialog');await dialog.getByLabel('Nama lengkap').fill('Akun Demo Baru');await dialog.getByLabel('Nama pengguna',{exact:true}).fill('baru');await dialog.getByLabel('Kata sandi demo',{exact:true}).fill('demo123');await dialog.getByLabel('Outlet',{exact:true}).selectOption('BKR');await dialog.getByRole('button',{name:'Simpan akun',exact:true}).click();
+  await expect(page.locator('#account-results')).toContainText('Akun Demo Baru');
+  await page.locator('#account-results tbody tr').filter({hasText:'Akun Demo Baru'}).getByRole('button',{name:'Nonaktifkan',exact:true}).click();await confirm(page,'Ya, nonaktifkan');await expect(page.locator('#account-results tbody tr').filter({hasText:'Akun Demo Baru'})).toContainText('Nonaktif');
+  await expect(page.locator('#account-results tbody tr').filter({hasText:'Bima Santoso'}).getByRole('button',{name:'Nonaktifkan',exact:true})).toHaveCount(0);
+  await logout(page);await page.locator('#username').fill('baru');await page.locator('#password').fill('demo123');await page.getByRole('button',{name:'Masuk',exact:true}).click();await expect(page.locator('.form-error')).toContainText('tidak aktif');
+  await login(page,'produksi');await page.goto('/#/accounts');await expect(page).toHaveURL(/dashboard/);await expect(page.locator('.sidebar')).not.toContainText('Kelola Akun');
+  await page.goto('/#/requests');await expect(page.locator('#request-item-form')).toBeVisible();await expect(page.locator('#page')).not.toContainText('PB-012');await expect(page.locator('#search')).toHaveCount(0);
+  await logout(page);await login(page,'gudang');await page.goto('/#/materials');
+  await page.locator('#warehouse').selectOption('kitchen');await page.locator('#category').selectOption('Tepung');await expect(page.locator('#material-results tbody tr')).toContainText('Tepung terigu');
+  await page.locator('#warehouse').selectOption('bar');await expect(page.locator('#category')).toHaveValue('');await page.locator('#warehouse').selectOption('');
+  await page.getByRole('button',{name:'Tambah bahan',exact:true}).click();
+  const materialDialog=page.getByRole('dialog');
+  await materialDialog.getByLabel('Gudang',{exact:true}).selectOption('kitchen');
+  const categorySelect=materialDialog.locator('select[name="category"]');
+  await expect(categorySelect.locator('option')).toHaveText(['Pilih kategori','Tepung','Bahan baking','Telur dan dairy','Bumbu']);
+  await categorySelect.selectOption('Tepung');
+  await materialDialog.getByLabel('Nama bahan',{exact:true}).fill('Tepung demo');await materialDialog.getByLabel('Satuan dasar',{exact:true}).fill('kg');await materialDialog.getByLabel('Batas minimum',{exact:true}).fill('3');await materialDialog.getByLabel('Jumlah awal',{exact:true}).fill('2.5');
+  await materialDialog.getByRole('button',{name:'Tambah satuan',exact:true}).click();await materialDialog.getByLabel('Nama satuan alternatif',{exact:true}).fill('karung');await materialDialog.getByLabel('Faktor ke kg',{exact:true}).fill('12');
+  await materialDialog.getByRole('button',{name:'Tambah satuan',exact:true}).click();const alternativeRows=materialDialog.locator('.alternative-unit-row');await alternativeRows.nth(1).locator('[data-unit-name]').fill('pak');await alternativeRows.nth(1).locator('[data-unit-factor]').fill('6');await alternativeRows.nth(1).getByRole('button',{name:'Hapus',exact:true}).click();await expect(alternativeRows).toHaveCount(1);
+  await page.getByRole('button',{name:'Simpan bahan',exact:true}).click();
+  await expect(page.locator('#material-results tbody tr').filter({hasText:'Tepung demo'})).toContainText('Menipis');
+  await expect(page.locator('#material-results tbody tr').filter({hasText:'Tepung demo'})).toContainText('2,5 kg (0,208 karung)');
+  await page.locator('#material-results tbody tr').filter({hasText:'Tepung demo'}).getByRole('button',{name:'Ubah',exact:true}).click();await expect(page.getByRole('dialog').getByLabel('Jumlah awal')).toHaveCount(0);await page.keyboard.press('Escape');
+  await page.locator('#search').fill('zzzz');await expect(page.locator('#material-results')).toContainText('Tidak ada data');await page.locator('#search').fill('Tepung demo');await page.getByRole('button',{name:'Tepung demo',exact:true}).click();await expect(page.getByRole('dialog')).toContainText('2,5 kg');await page.keyboard.press('Tab');await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.reload();await expect(page.locator('#material-results')).toContainText('Tepung demo');expect(errors).toEqual([]);
+});
+test('seluruh halaman desktop dan mobile bebas overflow serta screenshot referensi',async({page})=>{
+  const errors=collectErrors(page);await page.goto('/');await page.screenshot({path:`${screenshotDir}/01-login-desktop.png`,fullPage:true});
+  const capture=async(route,file)=>{await page.goto(`/#/${route}`);await expect(page.locator('#page')).toBeVisible();await page.screenshot({path:`${screenshotDir}/${file}`,fullPage:true});};
+  await login(page,'owner');
+  await capture('dashboard','02-dashboard-desktop.png');await capture('approvals','04-persetujuan-desktop.png');await capture('reports','08-laporan-desktop.png');
+  for(const route of ['materials','requests','receipts','usages','adjustments','history','accounts']){await page.goto(`/#/${route}`);await expect(page.locator('#page')).toBeVisible();}
+  await logout(page);await login(page,'gudang');await capture('materials','07-bahan-desktop.png');await capture('receipts','05-penerimaan-desktop.png');
+  await logout(page);await login(page,'produksi');await capture('requests','03-permintaan-desktop.png');await capture('usages','06-pemakaian-desktop.png');
+  await page.setViewportSize({width:390,height:844});await capture('dashboard','09-dashboard-mobile.png');
+  for(const route of ['requests','usages','materials']){await page.goto(`/#/${route}`);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), `Overflow pada ${route}`).toBe(true);}
+  await page.locator('.menu-toggle').click();await expect(page.locator('.sidebar')).toBeInViewport();await page.keyboard.press('Escape');await expect(page.locator('.menu-toggle')).toHaveAttribute('aria-expanded','false');
+  await page.goto('/#/requests');await page.screenshot({path:`${screenshotDir}/10-permintaan-mobile.png`,fullPage:true});
+  await page.setViewportSize({width:1440,height:1000});await logout(page);await login(page,'owner');await page.setViewportSize({width:390,height:844});
+  for(const route of ['dashboard','materials','approvals','requests','receipts','usages','adjustments','history','reports','accounts']){await page.goto(`/#/${route}`);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), `Overflow pada ${route}`).toBe(true);}
+  await page.screenshot({path:`${screenshotDir}/11-akun-mobile.png`,fullPage:true});
+  await page.goto('/#/approvals');await page.screenshot({path:`${screenshotDir}/12-persetujuan-mobile.png`,fullPage:true});
+  await page.setViewportSize({width:768,height:1024});
+  for(const route of ['dashboard','approvals','materials','reports']){await page.goto(`/#/${route}`);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Overflow tablet ${route}`).toBe(true);}
+  await page.screenshot({path:`${screenshotDir}/13-laporan-tablet.png`,fullPage:true});
+  await page.setViewportSize({width:1440,height:1000});await page.goto('/#/reports');
+  await page.evaluate(()=>{window.print=()=>{window.__printInvoked=true;};});await page.getByRole('button',{name:'Cetak laporan',exact:true}).click();expect(await page.evaluate(()=>window.__printInvoked)).toBe(true);
+  await page.emulateMedia({media:'print'});await expect(page.locator('.sidebar')).toBeHidden();await expect(page.locator('#report-form')).toBeHidden();await expect(page.locator('#report-preview')).toBeVisible();
+  await page.pdf({path:'artifacts/contoh-laporan-stok.pdf',preferCSSPageSize:true});await page.screenshot({path:`${screenshotDir}/14-laporan-cetak.png`,fullPage:true});await page.emulateMedia({media:'screen'});
+  await logout(page);await login(page,'gudang');await page.setViewportSize({width:390,height:844});
+  for(const route of ['receipts','adjustments','materials','history']){await page.goto(`/#/${route}`);const bounds=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right>innerWidth&&!el.closest('.table-scroll')&&getComputedStyle(el).visibility!=='hidden').slice(0,12).map(el=>({tag:el.tagName,id:el.id,class:el.className,right:el.getBoundingClientRect().right,width:el.getBoundingClientRect().width}))}));expect(bounds.scrollWidth,`${route}: ${JSON.stringify(bounds)}`).toBeLessThanOrEqual(bounds.width);}
+  await page.goto('/#/receipts');await page.screenshot({path:`${screenshotDir}/15-penerimaan-mobile.png`,fullPage:true});expect(errors).toEqual([]);
+});

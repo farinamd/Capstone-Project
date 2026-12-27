@@ -1,0 +1,31 @@
+﻿<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1c332b" />
+    <meta name="description" content="Stok PATAWI — sistem informasi manajemen stok PATAWI." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231c332b'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='30' fill='%23dce9e1'%3EP2%3C/text%3E%3C/svg%3E" />
+    <title>Stok PATAWI · PATAWI</title>
+    <style>
+      #splash { position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center; min-height: 100dvh; background: #111111; opacity: 1; transition: opacity 400ms ease; }
+      #splash img { display: block; width: 120px; height: 120px; object-fit: contain; filter: invert(1); mix-blend-mode: screen; }
+      #splash.splash--animate img { animation: splash-logo-in 2000ms ease-out both; }
+      #splash.splash--exit { opacity: 0; pointer-events: none; }
+      @keyframes splash-logo-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: scale(1); } }
+      @media (max-width: 620px) { #splash img { width: 96px; height: 96px; } }
+      @media (prefers-reduced-motion: reduce) {
+        #splash { transition-duration: 150ms; }
+        #splash.splash--animate img { animation: splash-logo-fade 150ms ease-out both; }
+        @keyframes splash-logo-fade { from { opacity: 0; } to { opacity: 1; } }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="splash" aria-hidden="true"><img src="./src/assets/patawi-logo.jpg" alt="" width="120" height="120" /></div>
+    <div id="app"></div>
+    <div id="modal-root"></div>
+    <div id="toasts" aria-live="polite" aria-atomic="true"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
