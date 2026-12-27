@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { inPeriod } from '../frontend/src/utils/format.js';
 import { requestReport, stockOf, stockReport } from '../frontend/src/services/data.js';
-import { HISTORY_HEADERS, buildRecap, jakartaToday, recapTitle, recapValues, weekRange } from '../frontend/src/utils/recap.js';
+import { RECAP_HEADERS, buildRecap, jakartaToday, recapTitle, recapValues, weekRange } from '../frontend/src/utils/recap.js';
 import { AppError, toPublicUser } from './store.js';
 import { excelFilename, exportWorkbook } from './export.js';
 
@@ -350,7 +350,7 @@ export function createApp({ store, corsOrigins = ['http://127.0.0.1:5173', 'http
     const mode = req.query.periode === 'month' ? 'month' : req.query.periode === 'week' || (!period.from && !period.to) ? 'week' : 'range';
     const rows = buildRecap(store.snapshot(), { from, to, warehouse, materialId });
     await sendWorkbook(res, 'rekap-stok', queryValue(req.query, 'outlet'), from, to, [
-      { name: 'Rekap', title: recapTitle(mode, from, to), headers: HISTORY_HEADERS, rows: rows.map(recapValues) },
+      { name: 'Rekap', title: recapTitle(mode, from, to), headers: RECAP_HEADERS, rows: rows.map(recapValues) },
     ]);
   };
   app.get('/api/history/export', requireRole(...roles.warehouse), historyExportHandler);

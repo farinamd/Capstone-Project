@@ -49,7 +49,7 @@ export const materialUnitOptions = material => [
 ];
 export const field = (label, name, input, hint = '') => `<div class="field"><label for="${name}">${label}</label>${input}${hint ? `<small>${hint}</small>` : ''}<span class="field-error" data-error="${name}"></span></div>`;
 export const input = (label, name, value = '', attrs = '', hint = '') => field(label, name, `<input id="${name}" name="${name}" value="${e(value)}" ${attrs}>`, hint);
-export const select = (label, name, items, selected = '', placeholder = '', attrs = '') => field(label, name, `<select id="${name}" name="${name}" ${attrs}>${options(items, selected, placeholder)}</select>`);
+export const select = (label, name, items, selected = '', placeholder = '', attrs = '', hint = '') => field(label, name, `<select id="${name}" name="${name}" ${attrs}>${options(items, selected, placeholder)}</select>`, hint);
 export const textarea = (label, name, value = '', attrs = '') => field(label, name, `<textarea id="${name}" name="${name}" rows="3" ${attrs}>${e(value)}</textarea>`);
 export const errorBox = () => '<p class="form-error" role="alert" tabindex="-1" hidden></p>';
 export const materialOptions = data => data.materials.map(m => ({ value: m.id, label: `${m.name} (${m.unit})` }));

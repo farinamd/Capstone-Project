@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { HISTORY_HEADERS, buildRecap, jakartaToday, monthRange, periodLabel, recapValues, weekRange } from '../src/utils/recap.js';
+import { RECAP_HEADERS, buildRecap, jakartaToday, monthRange, periodLabel, recapValues, weekRange } from '../src/utils/recap.js';
 
 const move = (change, type, date, time = '09:00', userId = 'u1') => ({ materialId: 'a', change, type, date, time, userId, ref: type, before: 1 });
 const data = {
@@ -28,10 +28,10 @@ test('periode mingguan Senin-Minggu, bulanan, dan zona Jakarta', () => {
 
 test('rekap: stok awal bukan Masuk, saldo antarperiode tersambung, bahan tanpa transaksi tetap tampil', () => {
   const [gula, garam] = buildRecap(data, weekRange('2026-12-25'));
-  assert.equal(recapValues(gula).length, HISTORY_HEADERS.length);
+  assert.equal(recapValues(gula).length, RECAP_HEADERS.length);
   assert.deepEqual([gula.perubahan, gula.sebelum, gula.sesudah], [1, 10, 11]);
   assert.equal(gula.jenis, 'Masuk 5 · Keluar 3 · Opname -1');
-  assert.deepEqual([gula.petugas, gula.referensi, gula.waktu], ['Sari, Rani', '3 transaksi', '—']);
+  assert.deepEqual([gula.petugas, gula.referensi], ['Sari, Rani', '3 transaksi']);
   assert.deepEqual([garam.perubahan, garam.jenis, garam.petugas], [0, 'Tidak ada transaksi', '—']);
   const [next] = buildRecap(data, weekRange('2026-12-28'));
   assert.deepEqual([next.sebelum, next.perubahan, next.sesudah], [11, 2, 13]);

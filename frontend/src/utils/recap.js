@@ -2,6 +2,8 @@
 import { number, round } from './format.js';
 
 export const HISTORY_HEADERS = ['Tanggal', 'Waktu', 'Bahan', 'Gudang', 'Jenis', 'Perubahan', 'Satuan', 'Stok sebelum', 'Stok sesudah', 'Petugas', 'Referensi'];
+// Rekap meringkas banyak transaksi per bahan, jadi tidak punya kolom Waktu.
+export const RECAP_HEADERS = HISTORY_HEADERS.filter(header => header !== 'Waktu');
 export const PERIOD_NAMES = { week: 'Mingguan', month: 'Bulanan', range: 'Pilih Tanggal' };
 export const warehouseName = warehouse => warehouse === 'kitchen' ? 'Kitchen' : warehouse === 'bar' ? 'Bar' : '—';
 
@@ -60,7 +62,6 @@ export function buildRecap(data, { from, to, warehouse = '', materialId = '' }) 
       const officers = [...new Set(moves.map(row => data.users.find(user => user.id === row.userId)?.name || row.userId))];
       return [{
         tanggal: period,
-        waktu: '—',
         bahan: material.name,
         gudang: warehouseName(material.warehouse),
         jenis: moves.length ? `Masuk ${number(incoming)} · Keluar ${number(outgoing)} · Opname ${signed(opname)}` : 'Tidak ada transaksi',
@@ -70,11 +71,12 @@ export function buildRecap(data, { from, to, warehouse = '', materialId = '' }) 
         sesudah: round(opening + change),
         petugas: officers.join(', ') || '—',
         referensi: `${moves.length} transaksi`,
+        transaksi: moves.filter(row => Number(row.change) !== 0).length,
       }];
     });
 }
 
-// Urutan nilai mengikuti HISTORY_HEADERS.
-export const recapValues = row => [row.tanggal, row.waktu, row.bahan, row.gudang, row.jenis, row.perubahan, row.satuan, row.sebelum, row.sesudah, row.petugas, row.referensi];
+// Urutan nilai mengikuti RECAP_HEADERS.
+export const recapValues = row => [row.tanggal, row.bahan, row.gudang, row.jenis, row.perubahan, row.satuan, row.sebelum, row.sesudah, row.petugas, row.referensi];
 export const recapTitle = (mode, from, to) => `Rekap Stok${mode && mode !== 'range' ? ` ${PERIOD_NAMES[mode]}` : ''} ${periodLabel(from, to)}`;
 export const recapFilename = (mode, from, to) => `rekap-stok-${({ week: 'mingguan', month: 'bulanan' })[mode] || 'tanggal'}-${from}-${to}.xlsx`;
