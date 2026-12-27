@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "start:api": "npm --prefix=../Backend run start",
-    "dev:api": "npm --prefix=../Backend run dev",
+    "start:api": "npm --prefix=../backend run start",
+    "dev:api": "npm --prefix=../backend run dev",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test tests/service.test.js tests/api.test.js tests/recap.test.js tests/product-import.test.js",

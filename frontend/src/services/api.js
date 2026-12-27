@@ -47,7 +47,6 @@ export const api = {
 
 // Nama dan urutan argumen mengikuti service demo lama. userId ditentukan server dari sesi.
 export const service = {
-  register: (input, operation) => post('/auth/register', input, operation),
   createRequest: (_userId, input, operation) => post('/requests', input, operation),
   decide: (_userId, id, approved, reason, operation) => post(`/requests/${encodeURIComponent(id)}/decision`, { approved, reason }, operation),
   confirmReceipt: (_userId, id, input, operation) => post(`/requests/${encodeURIComponent(id)}/confirm`, input, operation),

@@ -3,8 +3,8 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import test, { after, before } from 'node:test';
 import ExcelJS from 'exceljs';
-import { createApp } from '../../Backend/app.js';
-import { createStore } from '../../Backend/store.js';
+import { createApp } from '../../backend/app.js';
+import { createStore } from '../../backend/store.js';
 import { today } from '../src/utils/format.js';
 
 let server;

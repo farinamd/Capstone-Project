@@ -24,28 +24,22 @@ Hasil produksi berada di `dist/`. Routing menggunakan hash (`#/dashboard`, dan s
 
 | Role | Nama pengguna | Kata sandi |
 | --- | --- | --- |
-| Owner | `owner` | `patawi123` |
+| Superadmin | `owner` | `patawi123` |
 | Admin Gudang | `gudang` | `patawi123` |
 | Staf Produksi | `produksi` | `patawi123` |
 | Staf Produksi tambahan | `dimas` | `patawi123` |
 
-Menu **Coba akun demo** pada login dapat mengisi form; klik **Masuk** untuk login. Kredensial ini seluruhnya dummy. Owner dapat menambah atau mengubah akun demo, termasuk kata sandi dummy. Akun nonaktif tidak dapat masuk. Owner tidak dapat menonaktifkan atau mengganti role akun yang sedang dipakai.
+Kredensial contoh ini seluruhnya dummy. Superadmin dapat menambah atau mengubah akun demo, termasuk kata sandi dummy. Akun nonaktif tidak dapat masuk. Superadmin tidak dapat menonaktifkan atau mengganti role akun yang sedang dipakai.
 
-Outlet **BKR** atau **Cilacap** diatur Owner pada akun Staf Produksi (saat menyetujui pendaftaran atau melalui **Kelola Akun**), bukan dipilih saat login. Akun staf yang belum memiliki outlet tidak dapat masuk. Stok gudang tetap satu untuk semua outlet, sedangkan permintaan, penerimaan, dan pemakaian staf mengikuti outlet akunnya. Akun demo `produksi` berada di BKR dan `dimas` di Cilacap.
+Outlet **BKR** atau **Cilacap** diatur Superadmin pada akun Staf Produksi (saat menyetujui pendaftaran atau melalui **Kelola Akun**), bukan dipilih saat login. Akun staf yang belum memiliki outlet tidak dapat masuk. Stok gudang tetap satu untuk semua outlet, sedangkan permintaan, penerimaan, dan pemakaian staf mengikuti outlet akunnya. Akun demo `produksi` berada di BKR dan `dimas` di Cilacap.
 
-## Pendaftaran akun
+## Pembuatan akun
 
-Pada halaman login, klik **Daftar** atau buka `#/register`. Isi nama lengkap, nama pengguna, kata sandi demo, dan konfirmasi kata sandi. Pendaftaran tidak menyediakan pilihan peran dan tidak membuat sesi login. Akun baru berstatus **Menunggu persetujuan** serta belum memiliki akses ke modul inventori.
-
-Untuk meninjau, masuk sebagai **Owner** pada browser dan origin yang sama, buka **Kelola Akun → Tinjau pendaftaran**, lalu klik **Tinjau** pada akun terkait. Pilih **Staf Produksi** atau **Admin Gudang**, klik **Setujui akun**, dan konfirmasikan. Akun kemudian dapat login dengan kata sandi yang didaftarkan. Pendaftaran akun dikelola di Kelola Akun; menu Persetujuan tetap khusus untuk permintaan barang.
-
-Owner dapat menolak pendaftaran dengan alasan wajib. Akun yang ditolak tetap tidak dapat login; alasannya dapat dilihat Owner melalui **Rincian**. Username tetap terdaftar untuk menjaga catatan peninjauan. Akun yang menunggu atau ditolak tidak dapat diaktifkan melalui tombol aktivasi biasa. Akun yang telah disetujui mengikuti pengaturan aktif/nonaktif dan peran seperti akun sebelumnya.
-
-Fitur ini mengikuti mode demo localStorage, termasuk kata sandi dummy. Pendaftaran dan persetujuan belum tersambung ke API Express dan belum tersedia lintas perangkat. Data lama tetap dapat digunakan tanpa reset; metadata pendaftaran ditambahkan hanya pada akun yang mendaftar melalui form baru.
+Tidak ada pendaftaran mandiri. Akun dibuat oleh Superadmin melalui **Kelola Akun → Tambah akun**.
 
 ## Modul dan akses
 
-| Modul | Owner | Admin Gudang | Staf Produksi |
+| Modul | Superadmin | Admin Gudang | Staf Produksi |
 | --- | --- | --- | --- |
 | Dashboard sesuai role | Ya | Ya | Ya |
 | Bahan dan stok | Lihat | Lihat, tambah, ubah metadata | Lihat |
@@ -68,20 +62,20 @@ Navigasi dan tindakan di service memeriksa role. Mengakses URL halaman terlarang
 4. Catat penerimaan sisa 4 kg. Setelah semua item lengkap, status menjadi **Diterima Lengkap**.
 5. Masuk sebagai `produksi`, catat **Pemakaian Bahan**. Pemakaian melebihi stok, nol, negatif, atau tidak valid ditolak.
 6. Sebagai `gudang`, catat **Penyesuaian Stok** berdasarkan jumlah fisik, isi alasan, dan konfirmasikan.
-7. Periksa **Riwayat Stok**, rekap per bahan, dashboard, serta **Laporan** Owner. Riwayat menyediakan ekspor Excel transaksi dan rekap; nomor referensi membuka detail transaksi sumber.
+7. Periksa **Riwayat Stok**, rekap per bahan, dashboard, serta **Laporan** Superadmin. Riwayat menyediakan ekspor Excel transaksi dan rekap; nomor referensi membuka detail transaksi sumber.
 8. Uji penolakan permintaan lain dengan alasan. Keputusan tidak dapat diulang. Daftar status dan detail menampilkan alasan penolakan.
 
 ## Data dan reset
 
 Satu sumber data bisnis disimpan pada localStorage dengan key `patawi2.demo.business.v3`. Data v1/v2 dimigrasikan otomatis tanpa mengubah saldo ledger, dan satuan alternatif lama diinisialisasi sebagai daftar kosong. Sesi akun menggunakan sessionStorage dengan key `patawi2.demo.session`. Data bisnis tetap tersedia setelah logout, reload, dan pergantian akun di origin/browser yang sama. Port, hostname, profil browser, dan mode privat yang berbeda memiliki penyimpanan terpisah.
 
-Untuk reset, masuk sebagai Owner, buka **Kelola Akun → Pengaturan data demo → Reset data demo**, lalu konfirmasikan. Reset mengembalikan seluruh akun dan transaksi contoh; ini tidak menghapus penyimpanan aplikasi lain. Jika data tidak dapat dibaca, layar pemulihan menawarkan reset dengan konfirmasi.
+Untuk reset, masuk sebagai Superadmin, buka **Kelola Akun → Pengaturan data demo → Reset data demo**, lalu konfirmasikan. Reset mengembalikan seluruh akun dan transaksi contoh; ini tidak menghapus penyimpanan aplikasi lain. Jika data tidak dapat dibaca, layar pemulihan menawarkan reset dengan konfirmasi.
 
 Tanggal data contoh disusun relatif terhadap tanggal inisialisasi/reset, sehingga mudah didemonstrasikan. Header dashboard mengikuti tanggal perangkat ketika aplikasi dijalankan dan diperbarui setiap menit. Antarmuka memakai format tanggal dan angka Indonesia. Kuantitas mendukung hingga tiga angka desimal.
 
 ## Backend Express
 
-Frontend berada di folder `Frontend/`, backend REST Express di folder sibling `Backend/`, dan schema MySQL di folder sibling `Database/`. Jalankan API dan frontend pada terminal terpisah:
+Frontend berada di folder `frontend/`, backend REST Express di folder sibling `backend/`, dan schema MySQL di folder sibling `database/`. Jalankan API dan frontend pada terminal terpisah:
 
 ```sh
 npm run start:api
@@ -91,21 +85,21 @@ npm run dev
 API menggunakan `http://127.0.0.1:3000` dan terhubung ke MySQL/MariaDB Laragon (default `127.0.0.1:3306`). Instal dependensi backend sekali dari folder backend:
 
 ```sh
-cd ../Backend
+cd ../backend
 npm install
 ```
 
-Salin `../Backend/.env.example` menjadi `../Backend/.env` untuk mengatur host, port, pengguna, kata sandi, nama database, origin frontend, dan kata sandi akun awal. Konfigurasi bawaan `root` tanpa kata sandi cocok untuk Laragon lokal yang memakai setelan standar. Backend otomatis membuat database `stok_patawi_2`, tabel, index, dan data contoh saat pertama kali dijalankan. Struktur database relasional didefinisikan di `../Database/schema.sql`. Pada instalasi baru untuk pengembangan, akun demo memakai kata sandi `patawi123`; di production, `BOOTSTRAP_PASSWORD` wajib ditetapkan sebelum database dibuat. Kata sandi disimpan sebagai hash scrypt, bukan teks biasa. Jangan gunakan akun demo atau kata sandi bawaan di production.
+Salin `../backend/.env.example` menjadi `../backend/.env` untuk mengatur host, port, pengguna, kata sandi, nama database, origin frontend, dan kata sandi akun awal. Konfigurasi bawaan `root` tanpa kata sandi cocok untuk Laragon lokal yang memakai setelan standar. Backend otomatis membuat database `stok_patawi_2`, tabel, index, dan data contoh saat pertama kali dijalankan. Struktur database relasional didefinisikan di `../database/schema.sql`. Pada instalasi baru untuk pengembangan, akun demo memakai kata sandi `patawi123`; di production, `BOOTSTRAP_PASSWORD` wajib ditetapkan sebelum database dibuat. Kata sandi disimpan sebagai hash scrypt, bukan teks biasa. Jangan gunakan akun demo atau kata sandi bawaan di production.
 
-Pastikan layanan **MySQL** sudah Start di Laragon. Di phpMyAdmin pilih database `stok_patawi_2` setelah API dijalankan; tabel dan seed awal dibuat otomatis. Jika root MySQL Anda memakai kata sandi, isi `DB_PASSWORD` di `../Backend/.env`.
+Pastikan layanan **MySQL** sudah Start di Laragon. Di phpMyAdmin pilih database `stok_patawi_2` setelah API dijalankan; tabel dan seed awal dibuat otomatis. Jika root MySQL Anda memakai kata sandi, isi `DB_PASSWORD` di `../backend/.env`.
 
 Endpoint memakai JSON, sesi bearer dari `POST /api/auth/login`, dan pemeriksaan role di server. Transaksi `POST` dan perubahan master data memakai header `Idempotency-Key` agar pengulangan permintaan tidak menggandakan perubahan. Endpoint yang tersedia meliputi `/api/state`, `/api/materials`, `/api/requests`, `/api/receipts`, `/api/usages`, `/api/adjustments`, `/api/history`, `/api/reports/stock`, `/api/reports/requests`, dan `/api/users`; `GET /api/health` tidak memerlukan login. Endpoint perubahan, skema input, dan respons kesalahan diuji lewat `npm test`.
 
-Daftar bahan mendukung filter `gudang`, `kategori`, `status`, dan `search`; ringkasan status tersedia di `/api/materials/summary`. Bahan baru menerima `gudang`, `stok_awal`, `satuan_beli`, `satuan_pakai`, `konversi`, dan `batas_minimum`. Stok awal dicatat sebagai transaksi `Stok awal` pada riwayat. `/api/request-status` dan `/api/requests/status` adalah endpoint status permintaan untuk Owner/Admin; Staf Produksi mendapat `403`. Alias `/api/permintaan-barang` tetap tersedia untuk nama API lama.
+Daftar bahan mendukung filter `gudang`, `kategori`, `status`, dan `search`; ringkasan status tersedia di `/api/materials/summary`. Bahan baru menerima `gudang`, `stok_awal`, `satuan_beli`, `satuan_pakai`, `konversi`, dan `batas_minimum`. Stok awal dicatat sebagai transaksi `Stok awal` pada riwayat. `/api/request-status` dan `/api/requests/status` adalah endpoint status permintaan untuk Superadmin/Admin; Staf Produksi mendapat `403`. Alias `/api/permintaan-barang` tetap tersedia untuk nama API lama.
 
 Riwayat stok mendukung filter tanggal, bahan, dan gudang. `/api/history/export` menghasilkan workbook dengan sheet `Detail` dan `Rekap`; `/api/usages/export` menghasilkan workbook pemakaian sesuai filter aktif. Nama file mencantumkan outlet dan periode.
 
-Frontend mengakses API lewat proxy Vite (`/api`, lihat `vite.config.js`) melalui `src/services/api.js`. Perubahan schema ada di `../Backend/migrations/` dan dijalankan otomatis saat server mulai. Bagian di bawah yang menyebut localStorage atau mode demo browser menjelaskan versi sebelumnya; skenario Playwright di `tests/*.spec.js` juga belum disesuaikan.
+Frontend mengakses API lewat proxy Vite (`/api`, lihat `vite.config.js`) melalui `src/services/api.js`. Perubahan schema ada di `../backend/migrations/` dan dijalankan otomatis saat server mulai. Bagian di bawah yang menyebut localStorage atau mode demo browser menjelaskan versi sebelumnya; skenario Playwright di `tests/*.spec.js` juga belum disesuaikan.
 
 ## Asumsi aturan bisnis
 
@@ -127,7 +121,7 @@ Frontend mengakses API lewat proxy Vite (`/api`, lihat `vite.config.js`) melalui
 - Laporan permintaan menyaring **tanggal pengajuan**. Jumlah diterima bersifat kumulatif sampai tanggal akhir periode, dan status diturunkan sesuai keputusan serta penerimaan sampai tanggal itu. Sebuah permintaan dengan beberapa bahan muncul sebagai beberapa baris.
 - Tanggal transaksi menjadi tanggal efektif laporan. Saldo sebelum/sesudah di riwayat menunjukkan urutan pencatatan. Transaksi bertanggal mundur dapat mengubah laporan historis; penguncian periode belum diterapkan.
 - CSV memakai UTF-8 BOM dan pemisah titik koma untuk kemudahan penggunaan pada spreadsheet dengan format Indonesia. Teks yang berpotensi menjadi formula dinetralkan. Cetak memakai stylesheet A4 landscape tanpa sidebar, filter, dan tombol.
-- Rekap bahan pada Riwayat Stok memakai perhitungan `stockReport()` yang sama dengan Laporan Owner. Ekspor Excel riwayat berisi transaksi sesuai filter dan rekap untuk periode, gudang, serta bahan terpilih; nilai kuantitas tetap numerik dan teks berawalan karakter formula dinetralkan.
+- Rekap bahan pada Riwayat Stok memakai perhitungan `stockReport()` yang sama dengan Laporan Superadmin. Ekspor Excel riwayat berisi transaksi sesuai filter dan rekap untuk periode, gudang, serta bahan terpilih; nilai kuantitas tetap numerik dan teks berawalan karakter formula dinetralkan.
 - Form memiliki loading, validasi inline, pencegahan double-submit, serta token operasi untuk menolak pengulangan transaksi. Ini simulasi satu browser, bukan jaminan transaksi atomik lintas banyak pengguna/tab secara bersamaan.
 
 ## Struktur proyek
@@ -144,7 +138,6 @@ src/
     ui.js                   Tabel, field, badge, level stok, modal, toast, detail
   pages/
     login.js                Login demo dua panel
-    register.js             Pendaftaran publik dan konfirmasi menunggu persetujuan
     dashboard.js            Ringkasan yang dihitung sesuai role
     materials.js            Master bahan, pencarian, filter, detail
     requests.js             Permintaan beberapa bahan dan persetujuan
@@ -165,7 +158,7 @@ artifacts/screenshots/      Screenshot implementasi desktop, tablet, mobile, cet
 artifacts/contoh-laporan-stok.pdf  Contoh hasil stylesheet cetak
 tests/service.test.js      Pengujian aturan bisnis dengan Node.js
 tests/redesign.spec.js     Dashboard lintas role, kondisi kosong, navigasi, responsif
-tests/registration.spec.js Daftar, peninjauan Owner, penolakan, validasi, responsif
+tests/registration.spec.js Daftar, peninjauan Superadmin, penolakan, validasi, responsif
 tests/flows.spec.js        Pengujian browser lintas role dengan Playwright
 playwright.config.js        Konfigurasi browser dan server uji
 ```
@@ -182,13 +175,13 @@ Pengujian browser memakai Microsoft Edge yang terpasang (`channel: 'msedge'`) da
 
 Pengujian mencakup penerimaan bertahap beberapa bahan, konversi satuan alternatif pada semua formulir transaksi, presisi tiga desimal, penguncian faktor yang sudah dipakai, double-submit, larangan stok negatif, penolakan beserta alasan, akun nonaktif, tambah bahan stok nol, konsistensi ledger/laporan, persistensi, pencarian kosong, guard role, modal/Escape, CSV, workbook Excel serta tipe numerik/formula, dan layout desktop/mobile/tablet. Screenshot delapan halaman referensi disimpan di `artifacts/screenshots/`. Playwright juga menyimpan laporan HTML di `playwright-report/` dan trace saat gagal di `test-results/`.
 
-Verifikasi desain dan pendaftaran pada 25 November 2026: **16 pengujian service/API lulus, 9 skenario browser lulus, dan build produksi berhasil**. Pengujian mencakup semua halaman yang diizinkan untuk setiap role pada lebar 320, 390, 768, 1024, dan 1440 piksel, pembaruan ringkasan dashboard setelah transaksi, kondisi data kosong, drawer, modal, CSV, dan cetak. Pengujian pendaftaran mencakup validasi, pencegahan pengiriman ganda, akses tertunda, keputusan Owner, peran setelah persetujuan, alasan penolakan, pembatalan konfirmasi, persistensi, dan layout ponsel/tablet. Tidak ditemukan error runtime atau console pada skenario browser.
+Verifikasi desain dan pendaftaran pada 25 November 2026: **16 pengujian service/API lulus, 9 skenario browser lulus, dan build produksi berhasil**. Pengujian mencakup semua halaman yang diizinkan untuk setiap role pada lebar 320, 390, 768, 1024, dan 1440 piksel, pembaruan ringkasan dashboard setelah transaksi, kondisi data kosong, drawer, modal, CSV, dan cetak. Pengujian pendaftaran mencakup validasi, pencegahan pengiriman ganda, akses tertunda, keputusan Superadmin, peran setelah persetujuan, alasan penolakan, pembatalan konfirmasi, persistensi, dan layout ponsel/tablet. Tidak ditemukan error runtime atau console pada skenario browser.
 
 Desain memakai palet hijau hutan, tipografi sans-serif dengan urutan Inter/system-ui/Segoe UI, ikon SVG bersama, serta ringkasan operasional yang berasal dari data aplikasi. Stok prioritas dan formulir penerimaan menyesuaikan susunannya pada ponsel agar jumlah dan status tetap terbaca. Aturan transaksi inventori dan backend tetap menggunakan implementasi sebelumnya; pendaftaran menambahkan metadata peninjauan opsional pada akun demo.
 
-Tersedia screenshot terbaru di `artifacts/screenshots/` serta dashboard ketiga role dan perbandingan desain di `artifacts/redesign/`. [Dashboard Owner](artifacts/redesign/dashboard-owner-1440.png), [dashboard Admin Gudang](artifacts/redesign/dashboard-gudang-1440.png), [dashboard Staf Produksi mobile](artifacts/redesign/dashboard-produksi-390.png), dan [contoh laporan PDF](artifacts/contoh-laporan-stok.pdf). Validasi dilakukan pada Microsoft Edge headless dengan locale Indonesia dan zona waktu Asia/Jakarta. Perangkat fisik Android/iOS, Safari/Firefox, dan pencetak fisik belum diuji.
+Tersedia screenshot terbaru di `artifacts/screenshots/` serta dashboard ketiga role dan perbandingan desain di `artifacts/redesign/`. [Dashboard Superadmin](artifacts/redesign/dashboard-owner-1440.png), [dashboard Admin Gudang](artifacts/redesign/dashboard-gudang-1440.png), [dashboard Staf Produksi mobile](artifacts/redesign/dashboard-produksi-390.png), dan [contoh laporan PDF](artifacts/contoh-laporan-stok.pdf). Validasi dilakukan pada Microsoft Edge headless dengan locale Indonesia dan zona waktu Asia/Jakarta. Perangkat fisik Android/iOS, Safari/Firefox, dan pencetak fisik belum diuji.
 
-Screenshot pendaftaran tersedia di `artifacts/registration/`: [form daftar](artifacts/registration/01-register-desktop.png), [antrean akun](artifacts/registration/02-pending-accounts.png), [peninjauan Owner](artifacts/registration/03-owner-review.png), dan [konfirmasi mobile](artifacts/registration/success-mobile.png).
+Screenshot pendaftaran tersedia di `artifacts/registration/`: [form daftar](artifacts/registration/01-register-desktop.png), [antrean akun](artifacts/registration/02-pending-accounts.png), [peninjauan Superadmin](artifacts/registration/03-owner-review.png), dan [konfirmasi mobile](artifacts/registration/success-mobile.png).
 
 ## Batas simulasi dan integrasi backend berikutnya
 

@@ -157,8 +157,8 @@ export function createStore(storage) {
     login(username, password) {
       const d = read(); const u = d.users.find(u => u.username === String(username).trim().toLowerCase());
       fail(!u || d.demoCredentials[u.id] !== password, 'Nama pengguna atau kata sandi salah, atau akun tidak aktif.', 'password');
-      fail(u.registration?.status === 'pending', 'Akun Anda masih menunggu persetujuan Owner. Silakan hubungi Owner.', 'password');
-      fail(u.registration?.status === 'rejected', 'Pendaftaran akun Anda ditolak. Hubungi Owner untuk informasi lebih lanjut.', 'password');
+      fail(u.registration?.status === 'pending', 'Akun Anda masih menunggu persetujuan Superadmin. Silakan hubungi Superadmin.', 'password');
+      fail(u.registration?.status === 'rejected', 'Pendaftaran akun Anda ditolak. Hubungi Superadmin untuk informasi lebih lanjut.', 'password');
       fail(!u.active, 'Nama pengguna atau kata sandi salah, atau akun tidak aktif.', 'password');
       return { ...u };
     },
@@ -280,7 +280,7 @@ export function createStore(storage) {
       fail(!/^[a-z0-9._-]{3,40}$/.test(username), 'Gunakan 3–40 huruf kecil, angka, titik, garis bawah, atau tanda hubung.', 'username');
       fail(d.users.some(u => u.id !== input.id && u.username === username), 'Nama pengguna sudah digunakan.', 'username');
       fail(!['owner', 'admin', 'staff'].includes(input.role), 'Pilih role yang valid.', 'role');
-      fail(input.id === userId && (!input.active || input.role !== 'owner'), 'Owner tidak dapat menonaktifkan atau mengubah role akun yang sedang digunakan.');
+      fail(input.id === userId && (!input.active || input.role !== 'owner'), 'Superadmin tidak dapat menonaktifkan atau mengubah role akun yang sedang digunakan.');
       let u = input.id ? d.users.find(u => u.id === input.id) : { id: crypto.randomUUID() };
       fail(!u, 'Akun tidak ditemukan.');
       fail(u.registration && u.registration.status !== 'approved', 'Pendaftaran harus ditinjau melalui tindakan Tinjau.');

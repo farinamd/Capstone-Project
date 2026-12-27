@@ -5,7 +5,6 @@ import { layout, routes } from './components/layout.js';
 import { toast, confirm } from './components/ui.js';
 import { fullDate, escape as e } from './utils/format.js';
 import { renderLogin } from './pages/login.js';
-import { renderRegister } from './pages/register.js';
 import { dashboard } from './pages/dashboard.js';
 import { materials } from './pages/materials.js';
 import { requests, approvals } from './pages/requests.js';
@@ -67,9 +66,9 @@ async function render(){
     }
     const user=data?.users.find(u=>u.id===api.userId());
     if(!user){
-      activeRoute=path==='register'?'register':'login';
-      document.title=`${activeRoute==='register'?'Daftar akun':'Masuk'} · Stok PATAWI`;
-      if(activeRoute==='register')renderRegister(app);else renderLogin(app,navigate);
+      activeRoute='login';
+      document.title='Masuk · Stok PATAWI';
+      renderLogin(app,navigate);
       return;
     }
     let route=path||'dashboard';

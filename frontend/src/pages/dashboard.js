@@ -10,8 +10,8 @@ const bindOutletFilter = (root, ctx) => root.querySelector('#dashboard-outlet')?
   ctx.navigate(event.target.value ? `dashboard?outlet=${event.target.value}` : 'dashboard');
 });
 
-// Pantauan Owner untuk satu outlet: stok outlet, permintaan, dan pergerakannya.
-function ownerOutlet(ctx, outlet) {
+// Pantauan Superadmin dan Admin Gudang untuk satu outlet: stok outlet, permintaan, dan pergerakannya.
+function outletView(ctx, outlet) {
   const d = ctx.data;
   const material = id => d.materials.find(m => m.id === id);
   const requests = d.requests.filter(r => r.outlet === outlet);
@@ -42,7 +42,7 @@ export function dashboard(ctx) {
   const { data: d, user: u } = ctx;
   const owner = u.role === 'owner', admin = u.role === 'admin';
   const chosen = ctx.params.get('outlet');
-  if (owner && OUTLETS.includes(chosen)) return ownerOutlet(ctx, chosen);
+  if ((owner || admin) && OUTLETS.includes(chosen)) return outletView(ctx, chosen);
   const stocks = d.materials.map(m => ({ ...m, stock: stockOf(d, m.id) }));
   // Compare each stock with its own minimum, never quantities in different units.
   const low = stocks.filter(m => m.stock === 0 || m.stock < m.min)
@@ -101,7 +101,7 @@ export function dashboard(ctx) {
     `<span class="muted">${minimumLabel(m.min,m.unit)}</span>`, badge(stockStatus(m.stock, m.min)),
   ]), 'Semua bahan memenuhi batas minimum.', 'Bahan dengan stok menipis atau habis akan muncul di sini.');
   return {
-    html: `<div class="dashboard-intro"><div><h2>Ringkasan operasional</h2><p>${owner ? 'Pantau persediaan dan keputusan pembelian.' : admin ? 'Kelola barang masuk dan ketepatan stok gudang.' : 'Pantau kebutuhan bahan untuk produksi hari ini.'}</p></div><div class="button-row">${owner ? `${outletFilter('')}<a class="btn secondary" href="#/reports">${icon('reports')}Lihat laporan</a>` : admin ? `<a class="btn secondary" href="#/adjustments">${icon('adjustments')}Stok opname</a>` : `<a class="btn primary" href="#/usages">${icon('plus')}Catat pemakaian</a>`}</div></div>
+    html: `<div class="dashboard-intro"><div><h2>Ringkasan operasional</h2><p>${owner ? 'Pantau persediaan dan keputusan pembelian.' : admin ? 'Kelola barang masuk dan ketepatan stok gudang.' : 'Pantau kebutuhan bahan untuk produksi hari ini.'}</p></div><div class="button-row">${owner ? `${outletFilter('')}<a class="btn secondary" href="#/reports">${icon('reports')}Lihat laporan</a>` : admin ? `${outletFilter('')}<a class="btn secondary" href="#/adjustments">${icon('adjustments')}Stok opname</a>` : `<a class="btn primary" href="#/usages">${icon('plus')}Catat pemakaian</a>`}</div></div>
       <section class="operational-metrics" aria-label="Ringkasan operasional">${metrics.map(([label, value, hint, route, tone]) => `<a href="#/${route}" class="metric" data-metric="${e(label)}"><span class="metric-label">${label}</span><strong class="metric-value ${value > 0 ? tone === 'red' ? 'negative' : tone === 'amber' ? 'warning-text' : '' : ''}">${number(value)}</strong><span class="metric-hint">${hint}</span></a>`).join('')}</section>
       <section class="attention-strip ${attentionCount ? '' : 'attention-clear'}" aria-label="Perlu tindakan"><span class="attention-icon">${icon(attentionCount ? 'alert' : 'check')}</span><div><h2>${attentionTitle}</h2><p>${attentionDescription}</p></div><a class="btn primary" href="#/${attentionAction[0]}">${attentionAction[1]}</a></section>
       <div class="dashboard-workspace"><section class="card stock-overview"><div class="section-heading"><div><div class="heading-with-count"><h2>Prioritas stok</h2><span class="count-label">${number(low.length)} bahan</span></div><p>Stok habis dan bahan di bawah batas minimum.</p></div><a class="text-button" href="#/materials">Lihat semua</a></div>${lowTable}<div class="section-foot">${icon('materials')}<span>${number(stocks.length - low.length)} dari ${number(stocks.length)} bahan memenuhi batas minimum.${low.length > 6 ? ` Menampilkan 6 dari ${number(low.length)} bahan prioritas.` : ''}</span></div></section>

@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
-import { inPeriod } from '../Frontend/src/utils/format.js';
-import { requestReport, stockOf, stockReport } from '../Frontend/src/services/data.js';
-import { HISTORY_HEADERS, buildRecap, jakartaToday, recapTitle, recapValues, weekRange } from '../Frontend/src/utils/recap.js';
+import { inPeriod } from '../frontend/src/utils/format.js';
+import { requestReport, stockOf, stockReport } from '../frontend/src/services/data.js';
+import { HISTORY_HEADERS, buildRecap, jakartaToday, recapTitle, recapValues, weekRange } from '../frontend/src/utils/recap.js';
 import { AppError, toPublicUser } from './store.js';
 import { excelFilename, exportWorkbook } from './export.js';
 
@@ -247,17 +247,13 @@ export function createApp({ store, corsOrigins = ['http://127.0.0.1:5173', 'http
   app.post('/api/auth/login', requireObjectBody, (req, res, next) => {
     try {
       const user = store.authenticate(req.body?.username, req.body?.password);
-      if (user.role === 'staff' && !user.outlet) throw new AppError('Outlet akun Anda belum diatur. Hubungi Owner.', 403, 'password');
+      if (user.role === 'staff' && !user.outlet) throw new AppError('Outlet akun Anda belum diatur. Hubungi Superadmin.', 403, 'password');
       const token = randomBytes(32).toString('base64url');
       sessions.set(token, { userId: user.id });
       return res.json({ token, user });
     } catch (error) {
       return next(error);
     }
-  });
-
-  app.post('/api/auth/register', requireObjectBody, async (req, res) => {
-    res.status(201).json(await store.register(req.body, operationId(req)));
   });
 
   app.use('/api', (req, res, next) => {
@@ -271,7 +267,7 @@ export function createApp({ store, corsOrigins = ['http://127.0.0.1:5173', 'http
       return next(new AppError('Sesi tidak valid atau sudah berakhir. Silakan masuk kembali.', 401));
     }
     req.user = user;
-    // Gudang satu untuk semua outlet. Outlet staf dibaca dari akun agar perubahan Owner langsung berlaku.
+    // Gudang satu untuk semua outlet. Outlet staf dibaca dari akun agar perubahan Superadmin langsung berlaku.
     req.outlet = user.role === 'staff' ? user.outlet : null;
     return next();
   });
@@ -413,7 +409,7 @@ export function createApp({ store, corsOrigins = ['http://127.0.0.1:5173', 'http
   });
 
   // Saat di-deploy, hasil build frontend disajikan dari server yang sama.
-  app.use(express.static(fileURLToPath(new URL('../Frontend/dist', import.meta.url))));
+  app.use(express.static(fileURLToPath(new URL('../frontend/dist', import.meta.url))));
   app.use((req, res, next) => next(new AppError('Endpoint tidak ditemukan.', 404)));
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);

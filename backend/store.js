@@ -1,11 +1,11 @@
 import { randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import mysql from 'mysql2/promise';
-import { CATEGORIES_BY_WAREHOUSE, seedData } from '../Frontend/src/services/seed.js';
-import { number, round, today } from '../Frontend/src/utils/format.js';
-import { unitFactor } from '../Frontend/src/utils/units.js';
+import { CATEGORIES_BY_WAREHOUSE, seedData } from '../frontend/src/services/seed.js';
+import { number, round, today } from '../frontend/src/utils/format.js';
+import { unitFactor } from '../frontend/src/utils/units.js';
 
-const schemaPath = new URL('../Database/schema.sql', import.meta.url);
+const schemaPath = new URL('../database/schema.sql', import.meta.url);
 const migrationsPath = new URL('./migrations/', import.meta.url);
 const statements = sql => sql.replace(/^\s*--.*$/gm, '').split(';').map(part => part.trim()).filter(Boolean);
 
@@ -575,28 +575,11 @@ export async function createStore(options = {}) {
       const user = snapshot().users.find(entry => entry.username === String(username || '').trim().toLowerCase());
       if (String(password || '').length > 128 || !user || !user.active || !passwordMatches(String(password || ''), user.passwordHash)) {
         const known = user && passwordMatches(String(password || '').slice(0, 128), user.passwordHash);
-        if (known && user.registration?.status === 'pending') throw new AppError('Akun Anda masih menunggu persetujuan Owner. Silakan hubungi Owner.', 401, 'password');
-        if (known && user.registration?.status === 'rejected') throw new AppError('Pendaftaran akun Anda ditolak. Hubungi Owner untuk informasi lebih lanjut.', 401, 'password');
+        if (known && user.registration?.status === 'pending') throw new AppError('Akun Anda masih menunggu persetujuan Superadmin. Silakan hubungi Superadmin.', 401, 'password');
+        if (known && user.registration?.status === 'rejected') throw new AppError('Pendaftaran akun Anda ditolak. Hubungi Superadmin untuk informasi lebih lanjut.', 401, 'password');
         throw new AppError('Nama pengguna atau kata sandi salah, atau akun tidak aktif.', 401, 'password');
       }
       return publicUser(user);
-    },
-    register(input, operationId) {
-      return transact(operationId, data => {
-        const name = String(input.name || '').trim();
-        const username = String(input.username || '').trim().toLowerCase();
-        reject(!name || name.length > 80, 'Isi nama lengkap, maksimal 80 karakter.', 'name');
-        reject(!/^[a-z0-9._-]{3,40}$/.test(username), 'Gunakan 3–40 huruf kecil, angka, titik, garis bawah, atau tanda hubung.', 'username');
-        reject(data.users.some(user => user.username === username), 'Nama pengguna sudah digunakan. Silakan pilih nama lain.', 'username');
-        reject(typeof input.password !== 'string' || input.password.length < 6 || input.password.length > 128, 'Kata sandi harus terdiri dari 6–128 karakter.', 'password');
-        reject(input.password !== input.confirmPassword, 'Konfirmasi kata sandi tidak cocok.', 'confirmPassword');
-        const user = {
-          id: randomUUID(), name, username, role: 'staff', active: false, passwordHash: passwordHash(input.password),
-          registration: { status: 'pending', submittedAt: new Date().toISOString() },
-        };
-        data.users.push(user);
-        return publicUser(user);
-      });
     },
     reviewRegistration(userId, id, input, operationId) {
       return transact(operationId, data => {
@@ -649,7 +632,7 @@ export async function createStore(options = {}) {
         reject(!/^[a-z0-9._-]{3,40}$/.test(username), 'Gunakan 3–40 huruf kecil, angka, titik, garis bawah, atau tanda hubung.', 'username');
         reject(data.users.some(user => user.id !== input.id && user.username === username), 'Nama pengguna sudah digunakan.', 'username');
         reject(!['owner', 'admin', 'staff'].includes(input.role), 'Pilih role yang valid.', 'role');
-        reject(input.id === userId && (!input.active || input.role !== 'owner'), 'Owner tidak dapat menonaktifkan atau mengubah role akun yang sedang digunakan.');
+        reject(input.id === userId && (!input.active || input.role !== 'owner'), 'Superadmin tidak dapat menonaktifkan atau mengubah role akun yang sedang digunakan.');
         const user = input.id ? data.users.find(entry => entry.id === input.id) : { id: randomUUID() };
         reject(!user, 'Akun tidak ditemukan.', '', 404);
         reject(user.registration && user.registration.status !== 'approved', 'Pendaftaran harus ditinjau melalui tindakan Tinjau.');

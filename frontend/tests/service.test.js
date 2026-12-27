@@ -78,7 +78,7 @@ test('pendaftaran menolak input tidak valid, username ganda dan pengiriman berul
   assert.equal(s.read().users.filter(u=>u.username==='anggota.baru').length,1);
 });
 
-test('hanya Owner dapat meninjau dan akun tertunda tidak bisa diaktifkan melalui pengelolaan biasa',()=>{
+test('hanya Superadmin dapat meninjau dan akun tertunda tidak bisa diaktifkan melalui pengelolaan biasa',()=>{
   const s=setup(),user=s.register(registration(),token()),before=JSON.stringify(s.read());
   for(const actor of ['u2','u3',user.id])assert.throws(()=>s.reviewRegistration(actor,user.id,{approved:true,role:'staff'},token()),/akses/);
   assert.throws(()=>s.toggleUser('u1',user.id,token()),/harus ditinjau/);
@@ -88,7 +88,7 @@ test('hanya Owner dapat meninjau dan akun tertunda tidak bisa diaktifkan melalui
   assert.equal(JSON.stringify(s.read()),before);
 });
 
-test('persetujuan Owner mengaktifkan peran yang dipilih dan mempertahankan pengelolaan akun lama',()=>{
+test('persetujuan Superadmin mengaktifkan peran yang dipilih dan mempertahankan pengelolaan akun lama',()=>{
   const s=setup(),user=s.register(registration(),token());
   const approved=s.reviewRegistration('u1',user.id,{approved:true,role:'admin'},token());
   assert.equal(approved.active,true);assert.equal(approved.role,'admin');assert.equal(approved.registration.reviewedBy,'u1');
@@ -155,7 +155,7 @@ test('role guard dan service menolak akses yang tidak sesuai',()=>{
   assert.throws(()=>s.adjust('u1',{date:today(),materialId:'m1',physical:0,note:'Uji'},token()),/akses/);
   assert.throws(()=>s.createRequest('u1',{date:today(),items:[{materialId:'m1',qty:1}]},token()),/akses/);
 });
-test('akun nonaktif tidak bisa login, Owner tidak dapat menonaktifkan akun sendiri',()=>{
+test('akun nonaktif tidak bisa login, Superadmin tidak dapat menonaktifkan akun sendiri',()=>{
   const s=setup();assert.equal(s.login('produksi','patawi123').id,'u3');
   s.toggleUser('u1','u3',token());assert.throws(()=>s.login('produksi','patawi123'),/tidak aktif/);
   assert.throws(()=>s.toggleUser('u1','u1',token()),/sedang digunakan/);

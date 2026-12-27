@@ -18,7 +18,7 @@ export const inPeriod = (date, from, to) => (!from || date >= from) && (!to || d
 export const initials = name => name.split(' ').slice(0, 2).map(p => p[0]).join('').toUpperCase();
 export const token = () => crypto.randomUUID();
 export const stockStatus = (stock, min) => stock === 0 ? 'Habis' : stock < min ? 'Menipis' : 'Aman';
-export const roleName = role => ({ owner: 'Owner', admin: 'Admin Gudang', staff: 'Staf Produksi' })[role] || role;
+export const roleName = role => ({ owner: 'Superadmin', admin: 'Admin Gudang', staff: 'Staf Produksi' })[role] || role;
 export const STATUSES = ['Diajukan', 'Disetujui', 'Ditolak', 'Diterima Sebagian', 'Diterima Lengkap', 'Diterima'];
 export function csvContent(headers, rows) {
   const cell = v => {
