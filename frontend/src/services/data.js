@@ -261,8 +261,15 @@ export function createStore(storage) {
       let m = input.id ? material(d, input.id) : { id: crypto.randomUUID() };
       const opening = input.id ? 0 : amount(input.opening, 'opening', true);
       const baseUnit = input.unit.trim();
-      fail(input.id && m.unit !== baseUnit && materialHasHistory(d, m.id), 'Satuan dasar bahan dengan riwayat transaksi tidak dapat diubah.', 'unit');
       const units = materialUnits(d, input.id ? m : null, input.units, baseUnit);
+      // Ganti satuan dasar hanya mengganti label (angka tidak dikonversi), termasuk pada catatan lama.
+      const relabel = (materialId, from, to) => [
+        ...d.ledger, ...(d.outletLedger || []), ...d.requests.flatMap(r => r.items), ...d.receipts.flatMap(t => t.items || [t]), ...d.usages, ...d.adjustments,
+      ].filter(row => row.materialId === materialId).forEach(row => {
+        if (row.unit === from) row.unit = to;
+        if (row.inputUnit === from) row.inputUnit = to;
+      });
+      if (input.id && m.unit !== baseUnit) relabel(m.id, m.unit, baseUnit);
       Object.assign(m, { name: input.name.trim(), category: input.category.trim(), warehouse: input.warehouse, unit: baseUnit, units, min });
       if (!input.id) {
         d.materials.push(m);

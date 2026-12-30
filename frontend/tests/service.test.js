@@ -216,7 +216,7 @@ test('konversi menolak satuan yang tidak terdaftar dan tidak menyimpan perubahan
 test('faktor satuan yang telah dipakai tidak bisa diubah atau dihapus, satuan baru dapat ditambahkan',()=>{
   const s=setup(),material=s.saveMaterial('u2',{name:'Gula karton',category:'Pemanis',warehouse:'bar',unit:'pack',units:[{name:'karton',factor:12}],min:0,opening:24},token());
   s.use('u3',{date:today(),materialId:material.id,qty:1,unit:'karton'},token());
-  assert.throws(()=>s.saveMaterial('u2',{...material,unit:'kg'},token()),err=>err.field==='unit');
+  assert.equal(s.saveMaterial('u2',{...material,unit:'kg'},token()).unit,'kg');
   assert.throws(()=>s.saveMaterial('u2',{...material,units:[{name:'karton',factor:24}]},token()),err=>err.field==='units');
   assert.throws(()=>s.saveMaterial('u2',{...material,units:[]},token()),err=>err.field==='units');
   const updated=s.saveMaterial('u2',{...material,units:[{name:'karton',factor:12},{name:'pallet',factor:144}]},token());

@@ -283,3 +283,18 @@ test('outlet melekat pada akun: wajib untuk staf, berlaku langsung saat diganti 
   const admin = await (await save(`/api/users/${created.id}`, 'PATCH', { ...account, password: '', role: 'admin', outlet: 'BKR' }, 'akun-rere-admin')).json();
   assert.equal('outlet' in admin, false);
 });
+
+test('satuan dasar bahan dengan riwayat dapat diganti dan tersimpan tanpa mengubah angka', async () => {
+  const admin = (await login('gudang')).data.token;
+  const rowsFor = state => [...state.ledger, ...state.requests.flatMap(r => r.items), ...state.receipts.flatMap(t => t.items || [t]), ...state.usages, ...state.adjustments].filter(row => row.materialId === 'm11');
+  const read = async () => (await request('/api/state', admin)).json();
+  const before = await read();
+  const material = before.materials.find(m => m.id === 'm11');
+  const total = state => state.ledger.filter(r => r.materialId === 'm11').reduce((sum, r) => sum + r.change, 0);
+  const response = await request('/api/materials/m11', admin, { method: 'PATCH', headers: { 'Idempotency-Key': 'unit-rename' }, body: { ...material, unit: 'karung', useUnit: 'karung' } });
+  assert.equal(response.status, 200);
+  const after = await read();
+  assert.equal(after.materials.find(m => m.id === 'm11').unit, 'karung');
+  assert.ok(rowsFor(after).every(row => (!row.unit || row.unit === 'karung') && row.inputUnit !== material.unit));
+  assert.equal(total(after), total(before));
+});

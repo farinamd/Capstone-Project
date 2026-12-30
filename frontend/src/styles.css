@@ -586,7 +586,7 @@ textarea::placeholder {
   .rail-link { min-height: 44px; }
   .activity-section { margin-bottom: 0; }
   .login { display: flex; flex-direction: column; }
-  .login-story { position: static; height: auto; min-height: 0; padding: 28px 26px; }
+  .login-story { position: static; align-self: stretch; height: auto; min-height: 0; padding: 28px 26px; }
   .login-story .brand { margin-bottom: 32px; }
   .story-copy { margin: 0; padding: 0; }
   .story-copy h1 { font-size: 30px; margin-bottom: 14px; letter-spacing: -.8px; }

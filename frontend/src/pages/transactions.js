@@ -15,6 +15,18 @@ function transactionList(ctx, kind) {
     return [`<strong>${t.id}</strong><small class="block muted">${formatDate(t.date)}</small>`,items.map(i=>e(ctx.data.materials.find(m=>m.id===i.materialId)?.name)).join('<br>'),items.map(i=>{const change=kind==='usage'?-i.qty:i.qty;return `<span class="numeric ${change>0?'positive':change<0?'negative':''}">${change>0?'+':''}${quantity(change,ctx.data.materials.find(m=>m.id===i.materialId)?.unit)}</span>`;}).join('<br>'),e(ctx.data.users.find(u=>u.id===t.userId)?.name),`<button type="button" class="text-button" data-action="detail" data-id="${t.id}">Detail</button>`];
   }));
 }
+function adjustmentList(ctx) {
+  const lastPhysical=new Map();
+  const rows=ctx.data.adjustments.map(t=>{
+    // Stok awal = hasil opname sebelumnya untuk bahan yang sama; nol bila belum pernah diopname.
+    const opening=lastPhysical.get(t.materialId)??0;
+    lastPhysical.set(t.materialId,t.physical);
+    const m=ctx.data.materials.find(m=>m.id===t.materialId);
+    const amount=value=>m?stockQuantity(value,m):number(value);
+    return [`<strong>${t.id}</strong><small class="block muted">${formatDate(t.date)}</small>`,e(m?.name),amount(opening),amount(t.before),amount(t.physical),`<span class="numeric ${t.difference>0?'positive':t.difference<0?'negative':''}">${t.difference>0?'+':''}${quantity(t.difference,m?.unit)}</span>`,`<strong>${amount(t.physical)}</strong>`,e(ctx.data.users.find(u=>u.id===t.userId)?.name),`<button type="button" class="text-button" data-action="detail" data-id="${t.id}">Detail</button>`];
+  }).reverse();
+  return table(['Nomor / tanggal','Bahan','Stok awal','Stok sistem','Stok fisik','Selisih','Stok akhir','Petugas','Aksi'],rows);
+}
 export function receipts(ctx) {
   const admin=ctx.user.role==='admin';
   const names=ctx.data.materials.map(m=>`<option value="${e(m.name)}"></option>`).join('');
@@ -69,7 +81,7 @@ export function adjustments(ctx) {
   const admin=ctx.user.role==='admin';
   const form=card('Catat stok opname','Isi jumlah nyata di gudang, bukan angka tambah atau kurang.',`<form id="adjustment-form"><div class="form-grid">${input('Tanggal','date',today(),`required type="date" max="${today()}"`)}${select('Bahan','materialId',materialOptions(ctx.data),ctx.data.materials[0]?.id,'Pilih bahan','required')}${select('Satuan input','unit',[],'','Pilih bahan dahulu','required disabled')}${input('Input Stok Fisik Gudang','physical','','type="number" min="0" step="0.001" required placeholder="0"')}</div><p id="adjustment-conversion" class="muted helper"></p><div class="stock-box" id="system-stock"></div><div class="stock-box" id="stock-difference"></div>${textarea('Alasan (wajib jika ada selisih)','note','','placeholder="Contoh: barang rusak atau salah hitung" maxlength="1000"')}${errorBox()}<button type="submit" class="btn primary">Simpan stok opname</button></form>`);
   return {
-    html:(admin?form:'')+card('Daftar stok opname','Setiap selisih dicatat bersama alasan dan petugas.',transactionList(ctx,'adjustment')),
+    html:(admin?form:'')+card('Daftar stok opname','Stok awal adalah hasil opname sebelumnya, stok sistem adalah stok sesaat sebelum opname ini, dan stok akhir adalah stok setelahnya.',adjustmentList(ctx)),
     mount(root){
       actions(root,{detail:id=>transactionDetail(ctx,id)});if(!admin)return;
       const form=root.querySelector('#adjustment-form');let operation=token(),expected=0;

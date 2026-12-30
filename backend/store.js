@@ -515,14 +515,22 @@ export async function createStore(options = {}) {
     const units = materialUnits(data, existing, input.units, useUnit.trim());
     const material = existing || { id: randomUUID() };
     const opening = input.id ? 0 : amount(input.opening ?? input.stok_awal, 'opening', true);
-    reject(input.id && material.unit !== useUnit.trim() && data.ledger.some(row => row.materialId === material.id), 'Satuan bahan dengan riwayat transaksi tidak dapat diubah.', 'unit');
+    // Ganti satuan dasar hanya mengganti label (angka tidak dikonversi), termasuk pada catatan lama.
+    const relabel = (materialId, from, to) => [
+      ...data.ledger, ...(data.outletLedger || []), ...data.requests.flatMap(r => r.items), ...data.receipts.flatMap(t => t.items || [t]), ...data.usages, ...data.adjustments,
+    ].filter(row => row.materialId === materialId).forEach(row => {
+      if (row.unit === from) row.unit = to;
+      if (row.inputUnit === from) row.inputUnit = to;
+    });
+    const oldUnit = existing?.unit;
+    if (oldUnit && oldUnit !== useUnit.trim()) relabel(material.id, oldUnit, useUnit.trim());
     Object.assign(material, {
       name: input.name.trim(),
       category: category.trim(),
       warehouse,
       unit: useUnit.trim(),
       useUnit: useUnit.trim(),
-      purchaseUnit: purchaseUnit.trim(),
+      purchaseUnit: oldUnit && purchaseUnit === oldUnit ? useUnit.trim() : purchaseUnit.trim(),
       conversion: Number(conversion),
       min,
       units,
